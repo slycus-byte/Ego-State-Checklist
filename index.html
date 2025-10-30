@@ -1,0 +1,524 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>자아상태 검사지 (Ego State Checklist)</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Chart.js CDN for Graph -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <!-- Chart.js Annotation Plugin CDN (for target zones) -->
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-annotation@2.1.0/dist/chartjs-plugin-annotation.min.js"></script>
+    <!-- Add jsPDF and html2canvas for PDF export -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <style>
+        /* Custom styles for better aesthetics and readability */
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f7f9fc;
+        }
+        /* Custom styling for the white score cells (user requirement) */
+        .score-cell-white {
+            background-color: white;
+            color: #1f2937;
+            font-weight: 600;
+            border: 1px solid #d1d5db;
+        }
+        /* Style the question table for mobile responsiveness */
+        .question-table {
+            border-collapse: collapse;
+            width: 100%;
+        }
+        .question-table th, .question-table td {
+            padding: 0.75rem;
+            text-align: left;
+            border-bottom: 1px solid #e5e7eb;
+            vertical-align: top;
+        }
+        .question-table th {
+            background-color: #f9fafb;
+            font-weight: 600;
+            font-size: 0.875rem; /* 기본 폰트 크기 조정 */
+        }
+        .question-table td:first-child {
+            width: 5%;
+            text-align: center;
+        }
+        .question-table td:nth-child(2) {
+            width: 50%; /* 문항 칸 확보 */
+            font-size: 0.875rem;
+        }
+        /* 라디오 버튼이 있는 점수 칸 */
+        .question-table td:nth-child(n+3) {
+            width: 9%; /* 5개 칸이 약 45% 차지 */
+            text-align: center;
+            padding: 0.5rem 0.25rem; /* 패딩 최소화 */
+        }
+        
+        /* 모바일 최적화 (768px 이하) */
+        @media (max-width: 768px) {
+            .question-table td {
+                padding: 0.6rem 0.2rem;
+            }
+            .question-table td:nth-child(2) {
+                width: 60%; 
+                font-size: 0.8rem; /* 모바일 문항 텍스트 크기 축소 */
+            }
+            .question-table td:nth-child(n+3) {
+                width: 7%; /* 점수 칸 더 줄이기 */
+                padding: 0.5rem 0.1rem; /* 최소 패딩 */
+            }
+            .question-table th {
+                font-size: 0.75rem;
+                padding: 0.5rem 0.2rem;
+            }
+            /* 라디오 버튼이 잘 보이도록 크기 조정은 브라우저 기본값에 의존 */
+        }
+    </style>
+</head>
+<body class="p-4 md:p-8">
+
+    <div id="quiz-container" class="max-w-4xl mx-auto bg-white shadow-xl rounded-2xl p-6 md:p-10">
+        <h1 class="text-3xl md:text-4xl font-extrabold text-gray-800 mb-6 border-b-4 border-indigo-500 pb-2">
+            자아상태 검사지 (Ego State Checklist)
+        </h1>
+        <p class="text-gray-600 mb-8">
+            자신의 소통 유형을 진단해 보세요. 각 문항을 읽고, 자신에게 가장 가깝다고 생각되는 점수(5점 척도)를 선택해 주십시오.
+        </p>
+
+        <!-- 1. 사용자 정보 입력 -->
+        <section id="user-info" class="mb-10 p-4 border rounded-lg bg-indigo-50">
+            <h2 class="text-xl font-bold text-indigo-700 mb-4">검사자 정보</h2>
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+                <input type="text" id="name" placeholder="이름" class="p-2 border rounded-lg focus:ring-indigo-500 focus:border-indigo-500">
+                <input type="text" id="gender" placeholder="성별" class="p-2 border rounded-lg focus:ring-indigo-500 focus:border-indigo-500">
+                <input type="text" id="age" placeholder="나이" class="p-2 border rounded-lg focus:ring-indigo-500 focus:border-indigo-500">
+                <input type="text" id="date" placeholder="검사 일자 (예: 2024.10.30)" class="p-2 border rounded-lg focus:ring-indigo-500 focus:border-indigo-500">
+            </div>
+        </section>
+
+        <!-- 2. 진단 문항 -->
+        <section id="questions-section" class="mb-10">
+            <h2 class="text-xl font-bold text-gray-700 mb-4">문항 진단 (5점 척도)</h2>
+            
+            <!-- 척도 범례를 한 줄로 간결하게 수정 -->
+            <div class="mb-4 p-3 bg-gray-100 rounded-lg text-sm text-gray-700">
+                <p class="font-semibold">5점 척도: 1 (전혀 그렇지 않다) - 3 (그저 그렇다) - 5 (매우 그렇다)</p>
+            </div>
+            
+            <div class="overflow-x-auto rounded-lg shadow-md">
+                <table class="question-table">
+                    <thead>
+                        <tr>
+                            <th>No.</th>
+                            <th>문항</th>
+                            <!-- 모바일 호환성을 위해 헤더를 점수만으로 간소화 -->
+                            <th class="text-center">1</th>
+                            <th class="text-center">2</th>
+                            <th class="text-center">3</th>
+                            <th class="text-center">4</th>
+                            <th class="text-center">5</th>
+                        </tr>
+                    </thead>
+                    <tbody id="questions-body">
+                        <!-- Questions will be injected here by JavaScript -->
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <button onclick="calculateResults()"
+            class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3 px-4 rounded-xl transition duration-300 shadow-lg transform hover:scale-[1.01]">
+            결과 보기 및 점수 계산
+        </button>
+    </div>
+
+    <!-- 결과 섹션 (숨겨져 있다가 계산 후 표시) -->
+    <div id="results-container" class="max-w-4xl mx-auto mt-8 p-6 md:p-10 bg-white shadow-xl rounded-2xl hidden">
+        <h2 class="text-3xl font-extrabold text-green-700 mb-6 border-b-4 border-green-500 pb-2">
+            📊 진단 결과 및 해석
+        </h2>
+
+        <!-- 3. 채점표 -->
+        <section id="score-table-section" class="mb-10">
+            <h3 class="text-xl font-bold text-gray-700 mb-4">채점표 (세로 합계 점수)</h3>
+            <div class="overflow-x-auto">
+                <table class="score-table w-full text-center border-collapse rounded-lg shadow-inner">
+                    <thead class="bg-gray-800 text-white">
+                        <tr>
+                            <th class="p-3 rounded-tl-lg">자아상태</th>
+                            <th class="p-3">CP <br>(통제적 부모)</th>
+                            <th class="p-3">NP <br>(양육적 부모)</th>
+                            <th class="p-3">A <br>(어른)</th>
+                            <th class="p-3">FC <br>(자유로운 어린이)</th>
+                            <th class="p-3 rounded-tr-lg">AC <br>(순응하는 어린이)</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td class="p-3 font-semibold bg-gray-100 border-r border-gray-300">합계 점수</td>
+                            <!-- White Cells for Scores (User requirement) -->
+                            <td id="score-cp" class="p-3 score-cell-white">0</td>
+                            <td id="score-np" class="p-3 score-cell-white">0</td>
+                            <td id="score-a" class="p-3 score-cell-white">0</td>
+                            <td id="score-fc" class="p-3 score-cell-white">0</td>
+                            <td id="score-ac" class="p-3 score-cell-white">0</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- 4. 막대 그래프 시각화 -->
+        <section id="graph-section" class="mb-10 p-6 border rounded-lg shadow-md bg-gray-50">
+            <h3 class="text-xl font-bold text-gray-700 mb-4">자아상태 점수 비교 막대 그래프</h3>
+            <div class="h-80 w-full">
+                <canvas id="egoStateChart"></canvas>
+            </div>
+            <p class="text-xs text-gray-500 mt-2">
+                ※ 각 자아상태별 회색 영역은 일반적인 평균/기준 범위입니다.
+                (CP: 20-30, NP: 30-41, A: 28-40, FC: 24-35, AC: 21-33)
+            </p>
+        </section>
+
+        <!-- 5. 인생 태도 및 6. 결과 해석 -->
+        <section id="interpretation-section">
+            <h3 class="text-xl font-bold text-gray-700 mb-4">인생 태도 및 주된 소통 유형</h3>
+            <div id="main-interpretation" class="p-4 bg-yellow-100 text-yellow-800 rounded-lg text-lg font-medium">
+                <!-- Interpretation will be injected here -->
+            </div>
+
+            <div class="mt-6">
+                <h4 class="text-lg font-semibold text-gray-600 mb-2">인생 태도 점수 (Life Position)</h4>
+                <div id="life-position-scores" class="grid grid-cols-2 gap-4 text-center">
+                    <!-- Life Position Scores will be injected here -->
+                </div>
+            </div>
+        </section>
+        
+        <!-- PDF Export Button -->
+        <button onclick="generatePDF()" id="pdf-button"
+            class="w-full bg-red-600 hover:bg-red-700 text-white font-bold py-3 px-4 rounded-xl transition duration-300 shadow-lg mt-8 transform hover:scale-[1.01]">
+            결과를 PDF 파일로 출력
+        </button>
+
+    </div>
+
+    <script>
+        // Chart.js의 Annotation plugin에서 사용할 평균 기준 값 설정
+        const AVERAGE_RANGES = {
+            CP: { min: 20, max: 30 },
+            NP: { min: 30, max: 41 },
+            A: { min: 28, max: 40 },
+            FC: { min: 24, max: 35 },
+            AC: { min: 21, max: 33 },
+        };
+
+        // 50 문항 목록
+        const questions = [
+            "다른 사람을 비판하기 보다 칭찬을 주로 한다", "어떤 사건에 대해 잘 잘못을 가리지 않으면 마음이 편치 않다", "어떤 일을 할 때 좀처럼 결심을 할 수 없다", "명랑하게 행동하고 장난을 잘 친다", "말과 행동을 할 때 냉정하고 침착하게 한다",
+            "성격이 급하고 화를 잘 낸다", "나보다는 타인의 입장을 먼저 생각한다", "호기심이 강하고 창의적인 생각을 잘한다", "정리정돈을 잘 하는 편이다", "표현력이 풍부하고 농담 하기를 좋아한다",
+            "내가 나서서 무엇을 하는 것 보다는 남이 시키는 것을 하는 게 편하다", "상대방의 이야기에 경청하고 공감하기를 잘한다", "상대방의 실수에 엄격하다.", "어려움에 처해 있는 사람을 보면 도와준다", "주로 숫자나 자료를 근거해서 이야기 한다",
+            "제멋대로 말하거나 내키는 대로 행동한다", "후회하는 일에 대한 생각에 사로 잡힐 때가 많다", "어떤 일을 하고 나서 죄책감이 들거나 자책하는 일이 많다", "육하원칙에 따라 사고하고 설명한다.", "미래에 대하여 철저하게 계획하고 행동한다",
+            "어떤 일을 할 때 적극적으로 나서지 못한다", "사실에 입각해서 객관적으로 판단한다", "다른 사람의 부탁을 받으면 거절하지 못한다", "주변사람의 의견 보다는 내 의견을 더 우선적으로 내세운다", "봉사활동에 참여하는 것이 즐겁다",
+            "배려나 동정심이 강하다", "신이 나면 도가 지나쳐서 실수를 하는 경우가 있다", "타인의 장점보다 결점이 눈에 띈다", "타인의 반대에 부딪치면 자신의 생각보다 타인의 말을 따른다", "다른 사람에 대해 온화하고 관대하다",
+            "상대방의 말을 가로막고 내 생각을 먼저 말한다", "노래부르거나 춤추는 것을 좋아한다", "계획을 세우고 나서 실행한다", "반드시' '당연히' 라는 말을 자주 사용한다", "타인의 안색을 살피며 눈치를 잘 본다",
+            "장난스런 행동이나 농담을 잘 한다", "현상을 관찰, 분석하고 합리적으로 의사결정을 한다", "오락이나 술 등 음식물을 만족할 때까지 취한다", "열등감이 심하고 자신의 감정을 참고 억제한다", "상냥하고 부드러우며 온화한 태도로 상대를 대한다",
+            "우선순위 대로 일하는 것을 좋아한다", "하고 싶은 말이 있어도 그것을 표현하거나 말 할 수가 없다", "'~~해, '~~하지 않으면 안돼'하는 표현을 자주 사용한다", "노는 분위기에 저항 없이 어울린다", "타인의 눈물과 정에 약하다",
+            "대화를 할 때 감정에 얽매이지 않고 이성적으로 풀어간다", "부모나 상사가 시키는 대로 한다", "타인의 반대에 부딪혀도 내 생각을 관철한다", "와 멋있다. 우와, 등의 감탄사를 잘 쓴다", "매사에 비판적이다"
+        ];
+        
+        // 문항 배정표
+        const allocation = {
+            'CP': [2, 6, 13, 24, 28, 31, 34, 43, 48, 50],
+            'NP': [1, 7, 12, 14, 23, 25, 26, 30, 40, 45], 
+            'A': [5, 9, 15, 19, 20, 22, 33, 37, 41, 46],
+            'FC': [4, 8, 10, 16, 27, 32, 36, 38, 44, 49],
+            'AC': [3, 11, 17, 18, 21, 29, 35, 39, 42, 47]
+        };
+        const maxScore = 50;
+
+        document.addEventListener('DOMContentLoaded', () => {
+            // Chart.js Annotation 플러그인 등록
+            const annotationPlugin = window.ChartAnnotation;
+            if (annotationPlugin) {
+                Chart.register(annotationPlugin);
+            } else {
+                console.warn('경고: Chart.js Annotation 플러그인 등록에 실패했습니다.');
+            }
+            
+            const questionsBody = document.getElementById('questions-body');
+            questions.forEach((q, index) => {
+                const qNum = index + 1;
+                const row = document.createElement('tr');
+                row.className = 'hover:bg-gray-50 transition duration-100';
+                row.innerHTML = `
+                    <td class="font-bold text-center text-gray-500">${qNum}</td>
+                    <td>${q}</td>
+                    ${[1, 2, 3, 4, 5].map(score => `
+                        <td>
+                            <input type="radio" id="q${qNum}-${score}" name="q${qNum}" value="${score}" class="form-radio text-indigo-600 focus:ring-indigo-500" required>
+                            <label for="q${qNum}-${score}" class="sr-only">${score}</label>
+                        </td>
+                    `).join('')}
+                `;
+                questionsBody.appendChild(row);
+            });
+        });
+
+        // Chart.js instance variable
+        let egoStateChart;
+
+        function calculateResults() {
+            const scores = { CP: 0, NP: 0, A: 0, FC: 0, AC: 0 };
+
+            let allAnswered = true;
+            for (let i = 1; i <= 50; i++) {
+                const selected = document.querySelector(`input[name="q${i}"]:checked`);
+                if (!selected) {
+                    allAnswered = false;
+                    break;
+                }
+                const score = parseInt(selected.value);
+
+                // Calculate Ego State Scores
+                for (const state in allocation) {
+                    if (allocation[state].includes(i)) {
+                        scores[state] += score;
+                    }
+                }
+            }
+
+            const interpretationDiv = document.getElementById('main-interpretation');
+            const resultsContainer = document.getElementById('results-container');
+            const lifePositionScoresDiv = document.getElementById('life-position-scores');
+            
+            if (!allAnswered) {
+                // 경고 메시지를 명확히 표시
+                interpretationDiv.className = 'p-4 bg-red-100 text-red-800 rounded-lg text-lg font-medium';
+                interpretationDiv.innerHTML = '<strong>⚠️ 경고:</strong> 모든 50개 문항에 응답해야 결과를 계산할 수 있습니다. 미응답 항목을 확인해 주세요.';
+                
+                // 결과값 초기화/숨기기
+                document.getElementById('score-cp').textContent = '-';
+                document.getElementById('score-np').textContent = '-';
+                document.getElementById('score-a').textContent = '-';
+                document.getElementById('score-fc').textContent = '-';
+                document.getElementById('score-ac').textContent = '-';
+                lifePositionScoresDiv.innerHTML = '';
+                resultsContainer.classList.remove('hidden');
+                resultsContainer.scrollIntoView({ behavior: 'smooth' });
+                return;
+            }
+
+            // Display Scores
+            document.getElementById('score-cp').textContent = scores.CP;
+            document.getElementById('score-np').textContent = scores.NP;
+            document.getElementById('score-a').textContent = scores.A;
+            document.getElementById('score-fc').textContent = scores.FC;
+            document.getElementById('score-ac').textContent = scores.AC;
+
+            // 1. Life Position Calculation (Simplified)
+            const lifePositions = [
+                { label: "I'm OK / You're OK (건강한 태도)", value: scores.A + scores.NP + scores.FC },
+                { label: "I'm OK / You're NOT OK (독선적 태도)", value: scores.CP + scores.FC + scores.A }, 
+                { label: "I'm NOT OK / You're OK (의존적 태도)", value: scores.AC + scores.NP },
+                { label: "I'm NOT OK / You're NOT OK (허무주의적 태도)", value: scores.AC + scores.CP }
+            ];
+
+            // 2. Main Interpretation
+            const stateNames = { 'CP': '통제적 부모', 'NP': '양육적 부모', 'A': '어른', 'FC': '자유로운 어린이', 'AC': '순응하는 어린이' };
+            const stateDesc = {
+                'CP': '규칙, 규범, 비판을 중요시하는 소통 방식이 높습니다. 때로는 권위적일 수 있습니다.',
+                'NP': '보호, 지지, 이해, 도움을 주는 양육적인 소통 방식이 높습니다. 타인에게 온화합니다.',
+                'A': '사실과 데이터에 기반하여 합리적이고 이성적으로 상황을 분석하고 판단합니다.',
+                'FC': '자발적, 창의적이며 명랑하고 감정 표현이 풍부한 자유로운 소통 방식이 높습니다.',
+                'AC': '타인에게 순응하고, 눈치를 살피며, 자신의 감정을 억제하는 소통 방식이 높습니다.',
+            };
+
+            let highestScore = 0;
+            let highestState = '';
+            for (const state in scores) {
+                if (scores[state] > highestScore) {
+                    highestScore = scores[state];
+                    highestState = state;
+                }
+            }
+
+            const interpretationHtml = `
+                <p><strong>최고 점수: ${stateNames[highestState]} (${highestScore}점)</strong></p>
+                <p class="mt-2">${stateDesc[highestState]}</p>
+                <p class="mt-4 text-sm text-gray-700">본 결과는 응답자의 주된 소통 패턴을 나타냅니다. 5가지 자아상태의 점수 균형을 전체적으로 파악하는 것이 중요합니다.</p>
+            `;
+            interpretationDiv.className = 'p-4 bg-yellow-100 text-yellow-800 rounded-lg text-lg font-medium';
+            interpretationDiv.innerHTML = interpretationHtml;
+
+            // 3. Life Position Display (Simplified)
+            let lifePositionHtml = '';
+            lifePositions.sort((a, b) => b.value - a.value).forEach(pos => {
+                const isHighest = pos.value === lifePositions[0].value;
+                lifePositionHtml += `
+                    <div class="p-3 rounded-lg ${isHighest ? 'bg-indigo-200 font-bold' : 'bg-gray-100'} shadow-sm">
+                        <p class="text-sm text-gray-600">${pos.label}</p>
+                        <p class="text-xl ${isHighest ? 'text-indigo-700' : 'text-gray-900'}">${pos.value}</p>
+                    </div>
+                `;
+            });
+            lifePositionScoresDiv.innerHTML = lifePositionHtml;
+
+            // 4. Bar Chart Generation with Custom Annotations
+            const ctx = document.getElementById('egoStateChart').getContext('2d');
+            
+            if (egoStateChart) {
+                egoStateChart.destroy();
+            }
+            
+            const stateKeys = ['CP', 'NP', 'A', 'FC', 'AC'];
+            
+            // Annotation 설정을 동적으로 생성
+            const annotations = {};
+            stateKeys.forEach((key, index) => {
+                const range = AVERAGE_RANGES[key];
+                annotations[`box_${key}`] = {
+                    type: 'box',
+                    xMin: index - 0.5, 
+                    xMax: index + 0.5,
+                    yMin: range.min,
+                    yMax: range.max,
+                    backgroundColor: 'rgba(200, 200, 200, 0.3)', 
+                    borderColor: 'rgba(200, 200, 200, 0.3)',
+                    borderWidth: 0,
+                    drawTime: 'beforeDatasetsDraw',
+                };
+            });
+
+            egoStateChart = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: ['CP (통제적 부모)', 'NP (양육적 부모)', 'A (어른)', 'FC (자유로운 어린이)', 'AC (순응하는 어린이)'],
+                    datasets: [{
+                        label: '자아상태 합계 점수',
+                        data: [scores.CP, scores.NP, scores.A, scores.FC, scores.AC],
+                        backgroundColor: [
+                            'rgba(255, 99, 132, 0.8)', 
+                            'rgba(54, 162, 235, 0.8)', 
+                            'rgba(75, 192, 192, 0.8)', 
+                            'rgba(255, 206, 86, 0.8)', 
+                            'rgba(153, 102, 255, 0.8)' 
+                        ],
+                        borderColor: [
+                            'rgba(255, 99, 132, 1)',
+                            'rgba(54, 162, 235, 1)',
+                            'rgba(75, 192, 192, 1)',
+                            'rgba(255, 206, 86, 1)',
+                            'rgba(153, 102, 255, 1)'
+                        ],
+                        borderWidth: 1,
+                        borderRadius: 8,
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            max: maxScore,
+                            title: {
+                                display: true,
+                                text: '점수 합계',
+                                font: { size: 14, weight: 'bold' }
+                            }
+                        },
+                        x: {
+                            grid: { display: false },
+                            // 모바일에서 레이블이 겹치지 않도록 글꼴 크기 조정
+                            ticks: {
+                                font: { size: window.innerWidth < 768 ? 10 : 12 } 
+                            }
+                        }
+                    },
+                    plugins: {
+                        legend: { display: false },
+                        title: {
+                            display: true,
+                            text: '5가지 자아상태 점수 비교',
+                            font: { size: 16 }
+                        },
+                        annotation: {
+                            annotations: annotations
+                        }
+                    }
+                }
+            });
+
+            resultsContainer.classList.remove('hidden');
+            // Scroll to results to ensure visibility on mobile
+            resultsContainer.scrollIntoView({ behavior: 'smooth' });
+        }
+
+        async function generatePDF() {
+            // Ensure the global jspdf is available (using window.jspdf for CDN)
+            const { jsPDF } = window.jspdf;
+            const resultsContainer = document.getElementById('results-container');
+            const pdfButton = document.getElementById('pdf-button');
+            const interpretation = document.getElementById('main-interpretation');
+
+            // 1. 결과 영역이 화면에 표시되어 있는지 확인
+            if (resultsContainer.classList.contains('hidden')) {
+                // PDF 출력을 위해 calculateResults() 함수를 실행해야 합니다.
+                if (document.getElementById('score-cp').textContent === '0' || document.getElementById('score-cp').textContent === '-') {
+                    interpretation.className = 'p-4 bg-red-100 text-red-800 rounded-lg text-lg font-medium';
+                    interpretation.innerHTML = '<strong>⚠️ 경고:</strong> PDF 출력을 위해 먼저 "결과 보기 및 점수 계산" 버튼을 눌러주세요.';
+                    document.getElementById('results-container').classList.remove('hidden');
+                }
+                return;
+            }
+
+            // 2. 캡처를 위해 버튼을 숨깁니다.
+            pdfButton.classList.add('hidden');
+            
+            // 3. html2canvas를 사용하여 결과를 이미지로 변환
+            const canvas = await html2canvas(resultsContainer, { scale: 2 });
+            const imgData = canvas.toDataURL('image/png');
+            
+            // 4. jsPDF 객체 생성 및 이미지 추가
+            const pdf = new jsPDF('p', 'mm', 'a4'); // 'p' for portrait, 'mm' unit, A4 size
+            const A4_WIDTH_MM = 210; 
+            const A4_HEIGHT_MM = 297; 
+            
+            // Calculate image dimensions based on A4 width, maintaining aspect ratio
+            let imgWidth = A4_WIDTH_MM;
+            let imgHeight = canvas.height * imgWidth / canvas.width;
+            
+            let finalImgWidth = imgWidth;
+            let finalImgHeight = imgHeight;
+
+            // **내용이 A4 높이보다 크면, 비율에 맞게 A4 높이에 맞춥니다.** (단일 페이지 강제)
+            if (finalImgHeight > A4_HEIGHT_MM) {
+                const scaleFactor = A4_HEIGHT_MM / finalImgHeight;
+                finalImgWidth = finalImgWidth * scaleFactor;
+                finalImgHeight = A4_HEIGHT_MM; 
+            }
+            
+            // 이미지 가로/세로 중앙 정렬을 위한 오프셋 계산
+            const offsetX = (A4_WIDTH_MM - finalImgWidth) / 2;
+            const offsetY = (A4_HEIGHT_MM - finalImgHeight) / 2; 
+
+            // 이미지를 한 페이지에 추가 (크기 조정 및 중앙 정렬 적용)
+            pdf.addImage(imgData, 'PNG', offsetX, offsetY, finalImgWidth, finalImgHeight);
+            
+            // 5. PDF 파일 저장
+            const name = document.getElementById('name').value || '검사자';
+            const dateInput = document.getElementById('date').value;
+            const date = dateInput ? dateInput.replace(/[^0-9a-zA-Z가-힣]/g, '_') : '미상'; 
+            
+            pdf.save(`자아상태검사결과_${name}_${date}.pdf`);
+
+            // 6. 캡처 후 버튼을 다시 표시합니다.
+            pdfButton.classList.remove('hidden');
+        }
+    </script>
+</body>
+</html>
